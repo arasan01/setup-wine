@@ -1,0 +1,30 @@
+name: Verify Wine
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        tools: [false, true]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./
+        with:
+          tools: ${{ matrix.tools }}
+      - name: Check Windows environment
+        shell: bash
+        run: wine cmd /c set PROCESSOR_ARCHITECTURE | tr -d '\r' | grep -Fx PROCESSOR_ARCHITECTURE=AMD64
+      - name: Exercise guest tools
+        if: matrix.tools
+        shell: bash
+        run: |
+          wine node.exe -p process.platform | tr -d '\r' | grep -Fx win32
+          wine git.exe --version | grep -F 2.56.1.windows.2
+          wine du.exe -s action.yml | grep -F action.yml
+          script -qefc 'wine powershell.exe -NoProfile -NonInteractive -Command "Write-Output POWERSHELL_OK"' /dev/null | grep -F POWERSHELL_OK

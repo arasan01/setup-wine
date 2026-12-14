@@ -1,0 +1,20 @@
+name: Setup Wine on Ubuntu
+description: Run Windows x64 command-line programs under Wine on GitHub-hosted Ubuntu 24.04.
+inputs:
+  tools:
+    description: Install Windows Git, du, Node and PowerShell alongside Wine.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Install Wine 12.0-rc2
+      shell: bash
+      env:
+        INSTALL_TOOLS: ${{ inputs.tools }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+    - name: Verify Windows runtime
+      shell: bash
+      run: |
+        set -o pipefail
+        wine --version
+        timeout -k 5 60 wine cmd /c echo WIN32_OK | tr -d '\r' | grep -Fx WIN32_OK
