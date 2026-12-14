@@ -1,16 +1,32 @@
 name: Setup Wine on Ubuntu
 description: Run Windows x64 command-line programs under Wine on GitHub-hosted Ubuntu 24.04.
 inputs:
+  cache:
+    description: Cache verified upstream archives with GitHub Actions.
+    default: 'true'
   tools:
     description: Install Windows Git, du, Node and PowerShell alongside Wine.
     default: 'false'
 runs:
   using: composite
   steps:
+    - id: installer
+      if: inputs.cache == 'true'
+      shell: bash
+      run: |
+        digest=$(sha256sum "$GITHUB_ACTION_PATH/install.sh")
+        echo "digest=${digest%% *}" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.cache == 'true'
+      id: archives
+      with:
+        path: ${{ runner.temp }}/setup-wine-archives-${{ inputs.tools == 'true' && 'tools' || 'base' }}
+        key: setup-wine-${{ runner.os }}-${{ runner.arch }}-${{ inputs.tools }}-${{ steps.installer.outputs.digest }}
     - name: Install Wine 12.0-rc2
       shell: bash
       env:
         INSTALL_TOOLS: ${{ inputs.tools }}
+        ARCHIVES_RESTORED: ${{ steps.archives.outputs.cache-hit == 'true' }}
       run: bash "$GITHUB_ACTION_PATH/install.sh"
     - name: Verify Windows runtime
       shell: bash
