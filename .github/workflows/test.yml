@@ -24,7 +24,8 @@ jobs:
         if: matrix.tools
         shell: bash
         run: |
-          wine node.exe -p process.platform | tr -d '\r' | grep -Fx win32
+          wine node.exe -p process.platform > "$RUNNER_TEMP/platform.txt"
+          tr -d '\r' < "$RUNNER_TEMP/platform.txt" | grep -Fx win32
           wine git.exe --version | grep -F 2.56.1.windows.2
           wine du.exe -s action.yml | grep -F action.yml
           script -qefc 'wine powershell.exe -NoProfile -NonInteractive -Command "Write-Output POWERSHELL_OK"' /dev/null | grep -F POWERSHELL_OK
